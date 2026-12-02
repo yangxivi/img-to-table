@@ -1,0 +1,8 @@
+config/local.json
+runtime/
+__pycache__/
+*.pyc
+.git/
+.env
+tests/
+*.md

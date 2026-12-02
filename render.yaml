@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: img-to-table
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: python serve.py
+    envVars:
+      - key: BAIDU_API_KEY
+        sync: false
+      - key: BAIDU_SECRET_KEY
+        sync: false
+      - key: PORT
+        value: "10000"
