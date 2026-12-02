@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图转表格 · 百度智能云表格文字识别</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">表</div>
+      <div class="brand-text"><strong>图转表格</strong><span>IMAGE TO SHEET</span></div>
+    </div>
+    <nav class="steps">
+      <div class="step active" id="step1"><span class="step-num">1</span><div><b>上传图片</b><small>JPG / PNG / WEBP</small></div></div>
+      <div class="step" id="step2"><span class="step-num">2</span><div><b>识别与校正</b><small>透视校正 + 表格 OCR</small></div></div>
+      <div class="step" id="step3"><span class="step-num">3</span><div><b>复核与导出</b><small>Excel / CSV</small></div></div>
+    </nav>
+    <div class="side-card">
+      <div class="side-card-title">识别引擎</div>
+      <div class="engine-name">百度智能云</div>
+      <div class="engine-desc">表格文字识别 V2<br>结构化单元格重建</div>
+      <div class="engine-status" id="engineStatus">检查配置中…</div>
+    </div>
+    <div class="side-foot">本地部署 · 密钥仅存服务端</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1>图片转电子表格</h1>
+        <p>支持翻拍屏幕、拍摄单据与截图，自动识别表格主体并生成可编辑表格</p>
+      </div>
+      <button class="btn ghost" id="settingsBtn">设置</button>
+    </header>
+
+    <section class="card" id="uploadCard">
+      <div class="card-head"><h2>上传表格图片</h2><span class="badge">STEP 01</span></div>
+      <div class="upload-grid">
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="上传图片">
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="3" y="4" width="18" height="15" rx="2"></rect>
+            <path d="M3 15l4.5-4.5 3.5 3.5 3-3L21 16"></path>
+            <circle cx="8.5" cy="9" r="1.2" fill="currentColor" stroke="none"></circle>
+          </svg>
+          <div class="dz-title">拖拽多张图片到这里，或 <span>点击选择文件</span></div>
+          <div class="dz-sub">支持批量上传 · JPG / PNG / BMP / WEBP · 单张最大 12MB</div>
+          <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        </div>
+        <div class="preview-panel">
+          <div class="preview-empty" id="previewEmpty">图片预览<br><small>选择图片后显示</small></div>
+          <div class="preview-wrap" id="previewWrap" hidden>
+            <img id="previewImg" alt="图片预览">
+            <div class="preview-caption" id="previewCaption">原图</div>
+          </div>
+        </div>
+      </div>
+      <div class="options">
+        <label class="field">预处理强度
+          <select id="modeSelect">
+            <option value="auto">自动（透视校正 + 对比度增强）</option>
+            <option value="strong">强力（低对比度翻拍，增强锐化）</option>
+            <option value="off">关闭（清晰截图）</option>
+          </select>
+        </label>
+        <div class="hint">翻拍显示器的照片建议使用「强力」模式</div>
+        <div class="spacer"></div>
+        <button class="btn primary" id="recognizeBtn" disabled>开始识别</button>
+      </div>
+      <div class="queue" id="queuePanel" hidden>
+        <div class="queue-head"><b id="queueTitle">待识别图片（0）</b><button class="btn ghost small" id="clearQueue">清空</button></div>
+        <div class="queue-list" id="queueList"></div>
+      </div>
+      <div class="progress" id="progress" hidden>
+        <div class="progress-bar"><div id="progressFill"></div></div>
+        <span id="progressText">准备中…</span>
+      </div>
+    </section>
+
+    <section class="card" id="resultCard" hidden>
+      <div class="card-head">
+        <h2>识别结果</h2>
+        <div class="head-actions">
+          <span class="engine-tag" id="engineTag"></span>
+          <button class="btn ghost small" id="toggleProcessed" hidden>查看校正图</button>
+        </div>
+      </div>
+      <div class="batch-tabs" id="batchTabs" hidden></div>
+      <div class="batch-summary" id="batchSummary" hidden></div>
+      <div class="stats" id="stats"></div>
+      <div class="notice" id="confidenceNote"></div>
+      <div class="notice accuracy" id="accuracyPanel" hidden></div>
+      <div class="toolbar">
+        <label class="check"><input type="checkbox" id="lowOnly"> 只看待核对单元格</label>
+        <div class="spacer"></div>
+        <button class="btn ghost small" id="verifyBtn">校验准确率</button>
+        <input type="file" id="truthInput" accept=".xlsx,.xlsm,.csv" hidden>
+        <button class="btn ghost small" id="copyBtn">复制当前表格</button>
+        <button class="btn ghost small" id="csvBtn">导出 CSV</button>
+        <button class="btn ghost small" id="batchCsvBtn" hidden>汇总导出 CSV</button>
+        <button class="btn primary small" id="xlsxBtn">导出 Excel</button>
+        <button class="btn primary small" id="batchXlsxBtn" hidden>汇总导出 Excel</button>
+      </div>
+      <div class="table-wrap"><table id="resultTable"></table></div>
+      <div class="legend">
+        <span><i class="dot ok"></i>规则校验通过</span>
+        <span><i class="dot warn"></i>建议核对</span>
+        <span><i class="dot fixed"></i>已自动纠正</span>
+        <span class="legend-tip">单击单元格可直接修改</span>
+      </div>
+      <details class="corrections" id="correctionBox" hidden>
+        <summary id="correctionSummary">查看自动纠正明细</summary>
+        <div id="correctionList"></div>
+      </details>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="settingsModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-head"><h3 id="settingsTitle">百度智能云密钥设置</h3><button class="icon-btn" id="closeSettings" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <div class="form-row"><label>API Key<input type="password" id="apiKey" autocomplete="off" placeholder="百度智能云应用 API Key"></label></div>
+      <div class="form-row"><label>Secret Key<input type="password" id="secretKey" autocomplete="off" placeholder="百度智能云应用 Secret Key"></label></div>
+      <p class="form-note">密钥写入服务端 <code>config/local.json</code>，不会下发给浏览器。也可设置环境变量 <code>BAIDU_API_KEY</code> / <code>BAIDU_SECRET_KEY</code>。</p>
+      <p class="form-note">当前状态：<b id="configStatus">检查中…</b></p>
+    </div>
+    <div class="modal-foot"><button class="btn ghost" id="cancelSettings">取消</button><button class="btn primary" id="saveSettings">保存密钥</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>
