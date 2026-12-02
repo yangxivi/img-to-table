@@ -270,7 +270,7 @@ async def export_batch(payload: dict) -> StreamingResponse:
         if not isinstance(rows, list):
             continue
         name = str(item.get("name") or f"Sheet{len(clean_tables) + 1}")
-        name = re.sub(r"[\\/*?:[\]]", "_", name)[:31] or f"Sheet{len(clean_tables) + 1}"
+        name = re.sub(r"[\\/*?:\[\]]", "_", name)[:31] or f"Sheet{len(clean_tables) + 1}"
         clean_tables.append((name, [[str(value) for value in row] for row in rows]))
 
     if not clean_tables:
